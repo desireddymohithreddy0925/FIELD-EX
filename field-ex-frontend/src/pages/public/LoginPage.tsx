@@ -40,19 +40,19 @@ export function LoginPage() {
       const response = await authService.login(data)
       login(response.token)
       setTimeout(() => {
-        if (from === "/") {
-          const rolePathMap: Record<string, string> = {
-            ADMIN: "/admin",
-            BUYER: "/buyer",
-            QC_INSPECTOR: "/qc",
-            LOGISTICS: "/logistics",
-            MANAGER: "/manager",
-          }
-          const destination = response.role ? (rolePathMap[response.role] || "/") : "/"
-          navigate(destination, { replace: true })
-        } else {
-          navigate(from, { replace: true })
+        const rolePathMap: Record<string, string> = {
+          ADMIN: "/admin",
+          BUYER: "/buyer",
+          QC_INSPECTOR: "/qc",
+          LOGISTICS: "/logistics",
+          MANAGER: "/manager",
         }
+        const roleHome = response.role ? (rolePathMap[response.role] || "/") : "/"
+        const matchesRolePortal =
+          from !== "/" &&
+          roleHome !== "/" &&
+          (from === roleHome || from.startsWith(`${roleHome}/`))
+        navigate(matchesRolePortal ? from : roleHome, { replace: true })
       }, 100)
     } catch (err: any) {
       let errorMsg =

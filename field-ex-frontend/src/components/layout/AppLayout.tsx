@@ -31,7 +31,7 @@ function formatSegment(segment: string): string {
 }
 
 export function AppLayout({ navItems, title }: AppLayoutProps) {
-  const { logout, roles, email } = useAuth()
+  const { logout, roles, email, hasRole } = useAuth()
   const { pathname } = useLocation()
   const primaryRole = roles[0] || title.toUpperCase()
 
@@ -247,6 +247,17 @@ export function AppLayout({ navItems, title }: AppLayoutProps) {
               <span className="text-muted-foreground">Cold-Chain Telemetry:</span>
               <span className="text-primary font-semibold">Online (99.8%)</span>
             </div>
+
+            {/* Switch back to Admin Console when Administrator previews another portal */}
+            {hasRole("ADMIN") && title !== "Admin" && (
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 px-3 py-1.5 rounded-full shadow-sm transition-colors"
+              >
+                <Shield className="w-3.5 h-3.5 text-agro-wheat" aria-hidden="true" />
+                <span>Admin Console</span>
+              </Link>
+            )}
 
             {/* Quick Public Link */}
             <Link 

@@ -5,8 +5,11 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Badge } from '../../components/ui/badge';
 import { adminApi } from '../../services/adminApi';
+import { useAuth } from '../../context/auth-context';
 
 export default function AdminWarehousesPage() {
+  const { hasRole } = useAuth();
+  const canManageWarehouses = hasRole('ADMIN') || hasRole('MANAGER');
   const [warehouses, setWarehouses] = useState<any[]>([]);
   const [locationsByWh, setLocationsByWh] = useState<Record<string, any[]>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -129,9 +132,11 @@ export default function AdminWarehousesPage() {
           <Button variant="outline" size="sm" onClick={() => { setIsLoading(true); void fetchWarehouses(false); }}>
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
-          <Button size="sm" onClick={() => setWhModalOpen(true)}>
-            <Plus className="w-4 h-4 mr-1.5" /> Add Facility
-          </Button>
+          {canManageWarehouses && (
+            <Button size="sm" onClick={() => setWhModalOpen(true)}>
+              <Plus className="w-4 h-4 mr-1.5" /> Add Facility
+            </Button>
+          )}
         </div>
       </div>
 
@@ -164,9 +169,11 @@ export default function AdminWarehousesPage() {
                       {w.location || 'India Export Hub'}
                     </p>
                   </div>
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLocWhId(w.id)}>
-                    <Plus className="w-3.5 h-3.5 mr-1" /> Add Zone
-                  </Button>
+                  {canManageWarehouses && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLocWhId(w.id)}>
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add Zone
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent className="pt-4 space-y-4 text-xs">
                   <div className="grid grid-cols-3 gap-3">

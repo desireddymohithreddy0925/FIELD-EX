@@ -57,6 +57,9 @@ class SecurityIntegrationTest {
     @Autowired
     private QuotationRepository quotationRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
@@ -179,5 +182,23 @@ class SecurityIntegrationTest {
     void testQcInspectorForbiddenFromAdminOrders() throws Exception {
         mockMvc.perform(get("/api/v1/admin/orders"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void testDisabledUserTokenRejectedOnAuthMe() throws Exception {
+        User disabledUser = User.builder()
+                .name("Disabled User")
+                .email("disabled@field-ex.com")
+                .passwordHash("hash")
+                .role(Role.BUYER)
+                .build();
+        disabledUser.setActive(false);
+        disabledUser = userRepository.save(disabledUser);
+
+        String staleToken = jwtService.generateToken(new CustomUserDetails(disabledUser));
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + staleToken))
+                .andExpect(status().isUnauthorized());
     }
 }

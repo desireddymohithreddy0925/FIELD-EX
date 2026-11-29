@@ -110,4 +110,16 @@ public class AuthService {
         auditLogService.logEvent("PASSWORD_CHANGED", "USER", user.getId().toString(),
                 "Password changed for account: " + user.getEmail());
     }
+
+    @Transactional(readOnly = true)
+    public AuthResponse getCurrentUser(String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new EntityNotFoundException("Authenticated user not found"));
+        return AuthResponse.builder()
+                .userId(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole())
+                .build();
+    }
 }

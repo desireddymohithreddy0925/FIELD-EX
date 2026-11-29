@@ -24,6 +24,7 @@ import {
   type LandingCatalogFruit,
 } from "../../services/publicApi"
 import { getFruitMedia } from "../../utils/fruitMedia"
+import { useAuth } from "../../context/auth-context"
 
 function formatWeight(kg: number): string {
   if (!Number.isFinite(kg) || kg <= 0) return "0 KG"
@@ -89,6 +90,19 @@ function summarizeFruit(fruit: LandingCatalogFruit) {
 }
 
 export function LandingPage() {
+  const { isAuthenticated, hasRole } = useAuth()
+  const consoleLink = isAuthenticated
+    ? hasRole("ADMIN")
+      ? { to: "/admin", label: "Enter Admin Console" }
+      : hasRole("MANAGER")
+        ? { to: "/manager", label: "Enter Manager Console" }
+        : hasRole("QC_INSPECTOR")
+          ? { to: "/qc", label: "Enter QC Console" }
+          : hasRole("LOGISTICS")
+            ? { to: "/logistics", label: "Enter Logistics Console" }
+            : { to: "/buyer", label: "Enter Buyer Console" }
+    : { to: "/buyer", label: "Enter Buyer Console" }
+
   const [overview, setOverview] = useState<LandingOverview | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSyncing, setIsSyncing] = useState(false)
@@ -344,10 +358,10 @@ export function LandingPage() {
                 Sign In
               </Link>
               <Link
-                to="/buyer"
+                to={consoleLink.to}
                 className="inline-flex items-center justify-center min-h-[36px] px-5 sm:px-6 py-2 rounded-full bg-[#072C15] text-white font-bold text-sm leading-5 tracking-[0.1px] shadow-sm hover:bg-[#1F4229] active:bg-[#264730] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#072C15] focus-visible:ring-offset-2"
               >
-                Enter Buyer Console
+                {consoleLink.label}
               </Link>
             </div>
           </div>

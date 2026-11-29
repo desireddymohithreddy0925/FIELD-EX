@@ -26,7 +26,7 @@ public class WarehouseController {
     private final WarehouseService warehouseService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICS', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICS', 'MANAGER', 'QC_INSPECTOR')")
     @Operation(summary = "Get warehouses with filters")
     public ResponseEntity<Page<WarehouseDto>> getWarehouses(
             @RequestParam(required = false) WarehouseType type,
@@ -37,7 +37,7 @@ public class WarehouseController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICS', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICS', 'MANAGER', 'QC_INSPECTOR')")
     @Operation(summary = "Get warehouse by ID")
     public ResponseEntity<WarehouseDto> getWarehouseById(@PathVariable UUID id) {
         return ResponseEntity.ok(warehouseService.getWarehouseById(id));

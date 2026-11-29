@@ -43,6 +43,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/login'
   }, [])
 
+  // Verify active token against live backend & sync current DB role
+  useEffect(() => {
+    if (!authState.token) return
+    let active = true
+    api.get<{ email?: string; role?: string }>('/v1/auth/me')
+      .then((res) => {
+        if (!active || !res.data?.role) return
+        const liveRole = `ROLE_${res.data.role}`
+        setAuthState((prev) => {
+          if (prev.email === (res.data.email || prev.email) && prev.roles[0] === liveRole) {
+            return prev
+          }
+          return {
+            ...prev,
+            email: res.data.email || prev.email,
+            roles: [liveRole],
+          }
+        })
+      })
+      .catch(() => {
+        // 401 is handled by the response interceptor below
+      })
+    return () => { active = false }
+  }, [authState.token])
+
   // Hook into axios to handle 401s
   useEffect(() => {
     const interceptor = api.interceptors.response.use(

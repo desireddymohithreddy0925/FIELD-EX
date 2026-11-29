@@ -52,6 +52,7 @@ class WarehouseControllerTests {
     private JwtService jwtService;
 
     private String adminToken;
+    private String qcToken;
 
     @BeforeEach
     void setUp() {
@@ -68,6 +69,7 @@ class WarehouseControllerTests {
         jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
 
         adminToken = createUserAndGetToken("admin_wh@field-ex.com", Role.ADMIN);
+        qcToken = createUserAndGetToken("qc_wh@field-ex.com", Role.QC_INSPECTOR);
     }
 
     private String createUserAndGetToken(String email, Role role) {
@@ -119,5 +121,25 @@ class WarehouseControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("W2"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void testQcInspectorCanReadButNotCreateWarehouses() throws Exception {
+        mockMvc.perform(get("/api/v1/warehouses")
+                        .header("Authorization", "Bearer " + qcToken))
+                .andExpect(status().isOk());
+
+        WarehouseCreateRequest request = WarehouseCreateRequest.builder()
+                .name("Blocked Cold Storage")
+                .location("Pune")
+                .type(WarehouseType.COLD_STORAGE)
+                .capacity(100.0)
+                .build();
+
+        mockMvc.perform(post("/api/v1/warehouses")
+                        .header("Authorization", "Bearer " + qcToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
     }
 }

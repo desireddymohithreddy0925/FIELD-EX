@@ -135,4 +135,32 @@ public class BuyerQuotationControllerTest {
                 .andExpect(jsonPath("$.status").value("REQUESTED"))
                 .andExpect(jsonPath("$.items[0].quantity").value(1000));
     }
+
+    @Test
+    void shouldAutoProvisionMissingBuyerProfileOnQuotationRequest() throws Exception {
+        User unprovisionedBuyerUser = User.builder()
+                .name("Fresh Buyer")
+                .email("freshbuyer@field-ex.com")
+                .passwordHash(passwordEncoder.encode("password123"))
+                .role(Role.BUYER)
+                .build();
+        unprovisionedBuyerUser.setActive(true);
+        unprovisionedBuyerUser = userRepository.save(unprovisionedBuyerUser);
+        String token = jwtService.generateToken(new CustomUserDetails(unprovisionedBuyerUser));
+
+        QuotationItemRequest item = new QuotationItemRequest();
+        item.setFruitId(fruit.getId());
+        item.setVarietyId(variety.getId());
+        item.setQuantity(new BigDecimal("1000"));
+
+        QuotationRequest request = new QuotationRequest();
+        request.setItems(List.of(item));
+
+        mockMvc.perform(post("/api/v1/quotations/request")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REQUESTED"));
+    }
 }
