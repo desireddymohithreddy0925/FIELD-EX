@@ -491,14 +491,13 @@ export default function OrderDetailsPage() {
                       key={doc.id}
                       variant="outline"
                       className="w-full justify-between text-xs"
-                      onClick={() => doc.downloadUrl && window.open(doc.downloadUrl, '_blank')}
-                      disabled={!doc.downloadUrl}
+                      onClick={() => void buyerApi.downloadExportDocument(doc).catch(() => alert('Unable to download document PDF.'))}
                     >
                       <span className="flex items-center truncate">
                         <FileText className="w-4 h-4 mr-2 text-primary shrink-0" />
                         <span className="truncate">{doc.filename || doc.type}</span>
                       </span>
-                      {doc.downloadUrl && <Download className="w-3.5 h-3.5 shrink-0 ml-2" />}
+                      <Download className="w-3.5 h-3.5 shrink-0 ml-2" />
                     </Button>
                   ))
                 ) : (

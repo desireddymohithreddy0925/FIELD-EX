@@ -29,7 +29,7 @@ export default function AdminQcPage() {
     try {
       const [qcRes, procRes] = await Promise.all([
         adminApi.getQualityInspections(),
-        adminApi.getProcurementOrders(),
+        adminApi.getProcurementOrders().catch(() => ({ content: [] })),
       ]);
       setInspections(qcRes.content || (Array.isArray(qcRes) ? qcRes : []));
       setProcurementOrders(procRes.content || (Array.isArray(procRes) ? procRes : []));

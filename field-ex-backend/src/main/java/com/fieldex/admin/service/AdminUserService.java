@@ -1,8 +1,7 @@
 package com.fieldex.admin.service;
 
 import com.fieldex.audit.AuditLogService;
-import com.fieldex.buyer.Buyer;
-import com.fieldex.buyer.BuyerRepository;
+import com.fieldex.buyer.BuyerService;
 import com.fieldex.user.Role;
 import com.fieldex.user.User;
 import com.fieldex.user.UserRepository;
@@ -26,7 +25,7 @@ import java.util.stream.Collectors;
 public class AdminUserService {
 
     private final UserRepository userRepository;
-    private final BuyerRepository buyerRepository;
+    private final BuyerService buyerService;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
 
@@ -60,19 +59,12 @@ public class AdminUserService {
         Role oldRole = user.getRole();
         user.setRole(newRole);
 
-        // If newly assigned BUYER role, ensure Buyer entity profile exists
-        if (newRole == Role.BUYER && buyerRepository.findByUserId(user.getId()).isEmpty()) {
-            Buyer buyer = Buyer.builder()
-                    .companyName(user.getName() + " Enterprise")
-                    .contactPerson(user.getName())
-                    .contactEmail(user.getEmail())
-                    .user(user)
-                    .build();
-            buyer.setActive(true);
-            buyerRepository.save(buyer);
-        }
-
         User saved = userRepository.save(user);
+
+        // If newly assigned BUYER role, ensure Buyer entity profile exists
+        if (newRole == Role.BUYER) {
+            buyerService.ensureBuyerProfile(saved);
+        }
 
         auditLogService.logEvent(
                 "ASSIGN_ROLE",
@@ -111,14 +103,7 @@ public class AdminUserService {
         User saved = userRepository.save(user);
 
         if (request.getRole() == Role.BUYER) {
-            Buyer buyer = Buyer.builder()
-                    .companyName(user.getName() + " Enterprise")
-                    .contactPerson(user.getName())
-                    .contactEmail(user.getEmail())
-                    .user(saved)
-                    .build();
-            buyer.setActive(true);
-            buyerRepository.save(buyer);
+            buyerService.ensureBuyerProfile(saved);
         }
 
         auditLogService.logEvent(
@@ -148,6 +133,10 @@ public class AdminUserService {
 
         user.setActive(active);
         User saved = userRepository.save(user);
+
+        if (active && saved.getRole() == Role.BUYER) {
+            buyerService.ensureBuyerProfile(saved);
+        }
 
         auditLogService.logEvent(
                 "TOGGLE_USER_STATUS",

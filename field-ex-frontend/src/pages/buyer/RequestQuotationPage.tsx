@@ -6,15 +6,19 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { buyerApi } from '../../services/buyerApi';
-import { Plus, Trash2, Loader2, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../context/auth-context';
+import { Plus, Trash2, Loader2, ArrowLeft, AlertCircle, LogOut } from 'lucide-react';
 
 export default function RequestQuotationPage() {
   const navigate = useNavigate();
+  const { hasRole, logout, email } = useAuth();
+  const isBuyerAccount = hasRole('BUYER');
   const [searchParams] = useSearchParams();
   const initialFruitId = searchParams.get('fruitId') || '';
   const initialVarietyId = searchParams.get('varietyId') || '';
 
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [fruits, setFruits] = useState<any[]>([]);
   const [items, setItems] = useState([
     { fruitId: initialFruitId, varietyId: initialVarietyId, quantity: 1000, unit: 'KG' }
@@ -51,21 +55,27 @@ export default function RequestQuotationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+    if (!isBuyerAccount) {
+      setSubmitError('Only registered Buyer accounts (ROLE_BUYER) can submit quotation requests. Please switch to a Buyer account.');
+      return;
+    }
     try {
       setLoading(true);
       
       // Validate
       if (items.some(i => !i.fruitId || !i.varietyId || i.quantity <= 0)) {
-        alert("Please complete all fields with valid quantities.");
+        setSubmitError("Please complete all fields with valid positive quantities.");
         setLoading(false);
         return;
       }
       
       const res = await buyerApi.requestQuotation({ items });
       navigate(`/buyer/quotations/${res.id}`);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Failed to request quotation.");
+      const serverMsg = err.response?.data?.message || err.response?.data?.error;
+      setSubmitError(serverMsg || "Failed to request quotation.");
     } finally {
       setLoading(false);
     }
@@ -91,6 +101,44 @@ export default function RequestQuotationPage() {
           <p className="text-muted-foreground mt-1">Select fruits and quantities; present amounts reflect live Admin & Manager fixed variety prices.</p>
         </div>
       </div>
+
+      {!isBuyerAccount && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              Viewing as <strong>{email || 'Staff'}</strong>. Only Buyer accounts (<code>ROLE_BUYER</code>) can submit commercial quotation requests.
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="shrink-0 bg-white border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-semibold gap-1.5"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Switch to Buyer Account
+          </Button>
+        </div>
+      )}
+
+      {submitError && (
+        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+            <span>{submitError}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="shrink-0 text-xs font-semibold gap-1.5"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Switch Account
+          </Button>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         <Card>
@@ -209,7 +257,7 @@ export default function RequestQuotationPage() {
                 USD ${estimatedPresentTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading || !isBuyerAccount}>
               {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Submit Request
             </Button>

@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,6 +42,7 @@ public class BuyerShipmentController {
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('BUYER')")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get all shipments for current buyer")
     public ResponseEntity<List<BuyerShipmentDto>> getMyShipments() {
         Buyer buyer = getCurrentBuyer();
@@ -58,6 +60,7 @@ public class BuyerShipmentController {
 
     @GetMapping("/order/{orderId}")
     @PreAuthorize("hasAnyRole('BUYER', 'ADMIN', 'LOGISTICS', 'MANAGER')")
+    @Transactional(readOnly = true)
     @Operation(summary = "Get shipment details for a specific order")
     public ResponseEntity<BuyerShipmentDto> getShipmentByOrder(@PathVariable UUID orderId) {
         Order order = orderRepository.findById(orderId)

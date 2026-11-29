@@ -2,7 +2,7 @@ package com.fieldex.quotation;
 
 import com.fieldex.audit.AuditLogService;
 import com.fieldex.buyer.Buyer;
-import com.fieldex.buyer.BuyerRepository;
+import com.fieldex.buyer.BuyerService;
 import com.fieldex.fruit.Fruit;
 import com.fieldex.fruit.FruitVariety;
 import com.fieldex.fruit.FruitRepository;
@@ -38,7 +38,7 @@ public class QuotationService {
 
     private final QuotationRepository quotationRepository;
     private final QuotationStatusHistoryRepository historyRepository;
-    private final BuyerRepository buyerRepository;
+    private final BuyerService buyerService;
     private final FruitRepository fruitRepository;
     private final FruitVarietyRepository varietyRepository;
     private final UserRepository userRepository;
@@ -50,8 +50,7 @@ public class QuotationService {
     @Transactional
     public QuotationDto requestQuotation(QuotationRequest request) {
         User currentUser = getCurrentUser();
-        Buyer buyer = buyerRepository.findByUserId(currentUser.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Buyer profile not found for current user"));
+        Buyer buyer = buyerService.ensureBuyerProfile(currentUser);
 
         Quotation quotation = Quotation.builder()
                 .buyer(buyer)
@@ -136,11 +135,10 @@ public class QuotationService {
         return mapToDto(quotation);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Page<QuotationDto> getMyQuotations(QuotationStatus status, Pageable pageable) {
         User currentUser = getCurrentUser();
-        Buyer buyer = buyerRepository.findByUserId(currentUser.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Buyer profile not found for current user"));
+        Buyer buyer = buyerService.ensureBuyerProfile(currentUser);
 
         Specification<Quotation> spec = Specification.where(QuotationSpecification.hasBuyerId(buyer.getId()));
         if (status != null) {
@@ -150,7 +148,7 @@ public class QuotationService {
         return quotationRepository.findAll(spec, pageable).map(this::mapToDto);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public QuotationDto getMyQuotation(UUID id) {
         Quotation quotation = getBuyerQuotation(id);
         return mapToDto(quotation);
@@ -275,8 +273,7 @@ public class QuotationService {
 
     private Quotation getBuyerQuotation(UUID id) {
         User currentUser = getCurrentUser();
-        Buyer buyer = buyerRepository.findByUserId(currentUser.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Buyer profile not found for current user"));
+        Buyer buyer = buyerService.ensureBuyerProfile(currentUser);
 
         Quotation quotation = quotationRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Quotation not found"));

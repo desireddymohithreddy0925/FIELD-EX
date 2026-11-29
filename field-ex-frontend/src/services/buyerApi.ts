@@ -53,6 +53,23 @@ export const buyerApi = {
   // Documents
   getMyDocuments: () => api.get('/v1/documents/me').then(res => res.data),
   getOrderDocuments: (orderId: string) => api.get(`/v1/documents/order/${orderId}`).then(res => res.data),
+  downloadDocumentBlob: (documentId: string): Promise<Blob> =>
+    api.get(`/v1/documents/${documentId}/download`, { responseType: 'blob' }).then(res => res.data),
+  downloadExportDocument: async (doc: { id: string; filename?: string; type?: string; downloadUrl?: string }) => {
+    if (doc.downloadUrl && /^https?:\/\//i.test(doc.downloadUrl)) {
+      window.open(doc.downloadUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const blob = await api.get(`/v1/documents/${doc.id}/download`, { responseType: 'blob' }).then(res => res.data);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = doc.filename || `${doc.type || 'document'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 
   // Customs
   getOrderCustoms: (orderId: string) => api.get(`/v1/customs/orders/${orderId}`).then(res => res.data),

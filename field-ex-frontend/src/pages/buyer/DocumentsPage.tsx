@@ -40,6 +40,16 @@ export default function DocumentsPage() {
     void fetchDocuments(false);
   };
 
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const handleDownload = async (doc: any) => {
+    setDownloadError(null);
+    try {
+      await buyerApi.downloadExportDocument(doc);
+    } catch {
+      setDownloadError(`Unable to download ${doc.filename || doc.type}. Please try again.`);
+    }
+  };
+
   const getDocTypeBadge = (type: string) => {
     switch (type) {
       case 'COMMERCIAL_INVOICE':
@@ -84,6 +94,12 @@ export default function DocumentsPage() {
         </Button>
       </div>
 
+      {downloadError && (
+        <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+          {downloadError}
+        </div>
+      )}
+
       {documents.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {documents.map((doc) => (
@@ -115,25 +131,14 @@ export default function DocumentsPage() {
                 </div>
 
                 <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2">
-                  {doc.downloadUrl ? (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full gap-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
-                      onClick={() => window.open(doc.downloadUrl, '_blank')}
-                    >
-                      <Download className="w-3.5 h-3.5" /> Download PDF
-                    </Button>
-                  ) : (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="text-xs text-muted-foreground cursor-default"
-                      disabled
-                    >
-                      Archived in Storage
-                    </Button>
-                  )}
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full gap-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
+                    onClick={() => void handleDownload(doc)}
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download PDF
+                  </Button>
                   {doc.orderId && (
                     <Button
                       variant="ghost"

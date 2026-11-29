@@ -76,7 +76,12 @@ export default function OrdersPage() {
               <SelectItem value="ALL">All Statuses</SelectItem>
               <SelectItem value="QUOTE_ACCEPTED">Awaiting Acceptance</SelectItem>
               <SelectItem value="PAYMENT_PENDING">Pending Payment</SelectItem>
+              <SelectItem value="PAID">Paid</SelectItem>
               <SelectItem value="PROCESSING">Processing</SelectItem>
+              <SelectItem value="PACKED">Packed</SelectItem>
+              <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+              <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
+              <SelectItem value="CUSTOMS">Customs</SelectItem>
               <SelectItem value="DELIVERED">Delivered</SelectItem>
               <SelectItem value="CANCELLED">Cancelled</SelectItem>
             </SelectContent>
@@ -101,7 +106,7 @@ export default function OrdersPage() {
                       <Package className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-lg">Order #{o.id.split('-')[0].toUpperCase()}</h3>
+                      <h3 className="font-semibold text-lg">Order #{o.orderNumber || o.id.split('-')[0].toUpperCase()}</h3>
                       <p className="text-sm text-muted-foreground">
                         Placed on {new Date(o.createdAt).toLocaleDateString()}
                       </p>

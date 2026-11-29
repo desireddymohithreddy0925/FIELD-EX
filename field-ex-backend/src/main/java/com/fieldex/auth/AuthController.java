@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,6 +42,13 @@ public class AuthController {
     @Operation(summary = "Authenticate user", description = "Authenticates credentials and returns a JWT token")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Get current authenticated user", description = "Returns live user identity and role for active session sync")
+    public ResponseEntity<AuthResponse> getCurrentUser(Principal principal) {
+        return ResponseEntity.ok(authService.getCurrentUser(principal.getName()));
     }
 
     @PostMapping("/change-password")

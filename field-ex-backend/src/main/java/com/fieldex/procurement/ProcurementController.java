@@ -28,14 +28,14 @@ public class ProcurementController {
     private final ProcurementService procurementService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'QC_INSPECTOR')")
     @Operation(summary = "Get all procurement orders")
     public ResponseEntity<Page<ProcurementOrderDto>> getAllOrders(Pageable pageable) {
         return ResponseEntity.ok(procurementService.getAllOrders(pageable));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'QC_INSPECTOR')")
     @Operation(summary = "Get procurement order by ID")
     public ResponseEntity<ProcurementOrderDto> getOrderById(@PathVariable UUID id) {
         return ResponseEntity.ok(procurementService.getOrderById(id));

@@ -186,4 +186,31 @@ class ProcurementControllerTests {
                         .header("Authorization", "Bearer " + buyerToken))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void testQcInspectorCanReadButNotCreateProcurement() throws Exception {
+        mockMvc.perform(get("/api/v1/procurement")
+                        .header("Authorization", "Bearer " + qcToken))
+                .andExpect(status().isOk());
+
+        ProcurementItemCreateRequest item = ProcurementItemCreateRequest.builder()
+                .fruitId(fruit.getId())
+                .varietyId(variety.getId())
+                .quantity(new BigDecimal("10"))
+                .unitPrice(new BigDecimal("50"))
+                .build();
+
+        ProcurementOrderCreateRequest request = ProcurementOrderCreateRequest.builder()
+                .supplierId(supplier.getId())
+                .warehouseId(warehouse.getId())
+                .purchaseDate(Instant.now())
+                .items(List.of(item))
+                .build();
+
+        mockMvc.perform(post("/api/v1/procurement")
+                        .header("Authorization", "Bearer " + qcToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
 }

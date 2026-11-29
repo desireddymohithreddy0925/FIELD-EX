@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Badge } from '../../components/ui/badge';
 import { adminApi } from '../../services/adminApi';
+import { useAuth } from '../../context/auth-context';
 
 const BATCH_TRANSITIONS: Record<string, string[]> = {
   CREATED: ['IN_COLD_STORAGE', 'PACKAGED', 'CANCELLED'],
@@ -16,6 +17,9 @@ const BATCH_TRANSITIONS: Record<string, string[]> = {
 };
 
 export default function AdminBatchesPage() {
+  const { hasRole } = useAuth();
+  const canCreateBatch = hasRole('ADMIN') || hasRole('MANAGER');
+  const canTransitionBatch = hasRole('ADMIN') || hasRole('MANAGER') || hasRole('LOGISTICS');
   const [batches, setBatches] = useState<any[]>([]);
   const [inspections, setInspections] = useState<any[]>([]);
   const [warehouses, setWarehouses] = useState<any[]>([]);
@@ -114,9 +118,11 @@ export default function AdminBatchesPage() {
           <Button variant="outline" size="sm" onClick={() => { setIsLoading(true); void fetchData(false); }}>
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
-          <Button size="sm" onClick={() => setModalOpen(true)}>
-            <Plus className="w-4 h-4 mr-1.5" /> Register Batch
-          </Button>
+          {canCreateBatch && (
+            <Button size="sm" onClick={() => setModalOpen(true)}>
+              <Plus className="w-4 h-4 mr-1.5" /> Register Batch
+            </Button>
+          )}
         </div>
       </div>
 
@@ -178,14 +184,14 @@ export default function AdminBatchesPage() {
                           <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">{b.status}</Badge>
                         </td>
                         <td className="py-3.5 px-5 text-right">
-                          {nextOpts.length > 0 ? (
+                          {nextOpts.length > 0 && canTransitionBatch ? (
                             <div className="inline-flex gap-1.5">
                               <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleTransition(b, nextOpts[0])}>
                                 → {nextOpts[0]}
                               </Button>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground text-[11px]">Terminal</span>
+                            <span className="text-muted-foreground text-[11px]">{nextOpts.length === 0 ? 'Terminal' : 'Read-Only'}</span>
                           )}
                         </td>
                       </tr>
